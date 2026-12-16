@@ -10,9 +10,21 @@
 ## 开发与测试
 
 ```bash
-go run . -addr :8787 -db deaddrop.db
-go test ./...
+make run          # go run . -addr 127.0.0.1:8787 -db /tmp/deaddrop.db
+make test         # go test ./...
+make vet          # go vet ./...
+make build        # CGO_ENABLED=0 静态单文件
 ```
+
+Docker Compose 快速启动：
+
+```bash
+make compose-up   # docker compose up -d --build
+make smoke        # curl -fsS http://127.0.0.1:8787/healthz
+make compose-down
+```
+
+自动化 agent 的启动、API 冒烟与约束见 [AGENTS.md](AGENTS.md)。
 
 ## 约定
 

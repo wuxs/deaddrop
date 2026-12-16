@@ -1,4 +1,5 @@
-# 运行时数据库含**用户密文**，绝不能进镜像层
+# 运行时数据库与数据目录含**用户密文**，绝不能进镜像层
+data/
 *.db
 *.db-wal
 *.db-shm
@@ -13,10 +14,13 @@
 deaddrop
 *.exe
 
-# 文档与 compose 文件不参与构建
+# 文档、开发辅助与 compose 文件不参与构建
 README.md
-docker-compose.yml
+AGENTS.md
+Makefile
+docker-compose*.yml
 Dockerfile
+.github
 
 .DS_Store
 *.log

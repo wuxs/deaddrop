@@ -37,27 +37,60 @@ Go + SQLite（modernc.org/sqlite，纯 Go 无 CGO）
 **为什么需要乐观锁**：加密后服务端看不到载荷内容，冲突合并不可能在服务端做；
 服务端只如实返回 409，由客户端重新「拉取 → 解密 → 合并 → 上传」。
 
-## 跑起来
+## 快速开始
+
+### 方式一：Docker Compose（推荐，零配置）
 
 ```bash
-go run . -addr :8787 -db deaddrop.db
+docker compose up -d --build
+curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8787/healthz
+# => ok
+
+docker compose down        # 停止但保留数据卷
+# docker compose down -v   # 连同数据卷一起删除（会丢数据）
+```
+
+默认行为：
+
+- 本地构建镜像 `deaddrop:local`，不依赖镜像仓库或外部网络
+- 只监听 `127.0.0.1:8787`，避免直接暴露到公网
+- 数据放在命名卷 `deaddrop-data` 中，属主由镜像初始化，无需手动 `chown`
+- 可用 `DEADDROP_PORT=18787` 改端口、`DEADDROP_BIND=0.0.0.0` 改监听地址
+  （暴露到内网/公网时请自行加防火墙与 HTTPS）
+
+### 方式二：Go 直接运行（需要 Go >= 1.25）
+
+```bash
+go run . -addr 127.0.0.1:8787 -db /tmp/deaddrop.db
+# 或：make run
 ```
 
 环境变量：`DEADDROP_ADDR`、`DEADDROP_DB`（命令行参数优先）。
 
-Docker：
+### 方式三：反向代理部署
+
+参考 [`docker-compose.reverse-proxy.yml`](docker-compose.reverse-proxy.yml)：
+容器不暴露 `ports`，只接入外部反向代理网络；公网部署务必给反代配置 HTTPS。
+
+### API 冒烟示例
 
 ```bash
-docker build -t deaddrop:1.0.0 .
-docker run -p 8787:8787 -v "$PWD/data:/data" deaddrop:1.0.0
+BASE=http://127.0.0.1:8787
+SPACE=demo-space
+
+curl -fsS -X PUT -H 'If-Match: 0' --data-binary 'opaque-ciphertext-example' "$BASE/api/blob/$SPACE"
+curl -fsS "$BASE/api/blob/$SPACE"
+curl -fsS -X DELETE "$BASE/api/blob/$SPACE"
 ```
 
-或参考 [`docker-compose.yml`](docker-compose.yml)（反向代理部署示例，不直接暴露端口）。
+更完整的 curl 流程、命令表和自动化约束见 [`AGENTS.md`](AGENTS.md)。
 
 ## 测试
 
 ```bash
-go test ./...
+go test ./...    # 或 make test
+go vet ./...     # 或 make vet
+make build       # 静态单文件编译（CGO_ENABLED=0）
 ```
 
 覆盖：乐观锁冲突（且冲突时不改数据）、空间隔离、404、删除幂等、

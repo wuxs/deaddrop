@@ -1,38 +1,36 @@
-# 部署示例：容器只接反向代理网络，不直接暴露端口。
+# 零配置快速启动：docker compose up -d --build
 #
-# 使用前请按自己的环境修改：
-#   - image：替换成你构建并推送的镜像地址（不要用 latest）
-#   - networks：替换成你的反向代理网络名
-#   - 公网部署务必给反代配置 HTTPS
+# 默认行为：
+#   - 本机构建镜像 deaddrop:local（不依赖任何镜像仓库/外部网络）
+#   - 只监听 127.0.0.1:8787，避免直接暴露公网
+#   - 数据存放在命名卷 deaddrop-data，属主由镜像初始化，无需手动 chown
 #
-# 说明：
-#   - 服务自身以「客户端派生空间 ID」隔离数据，且只存密文，不需要额外鉴权层
-#   - 只有反向代理需要访问它，因此不配置 ports
+# 可通过环境变量覆盖：
+#   DEADDROP_BIND=0.0.0.0  仅局域网/反代场景使用（公网务必加 HTTPS）
+#   DEADDROP_PORT=18787    修改宿主机监听端口
 services:
   deaddrop:
-    # 版本用具体 tag，不用 latest —— 可追溯、可回滚
-    image: your-registry.example.com/deaddrop:1.0.0
+    build: .
+    image: deaddrop:local
     container_name: deaddrop
-    hostname: deaddrop
     restart: unless-stopped
 
-    volumes:
-      # SQLite 文件必须落在卷里，否则容器重建数据就没了。
-      # 宿主目录属主需为 10001（镜像里的 app 用户），否则写不进去：
-      #   mkdir -p data && chown 10001:10001 data
-      - ./data:/data
+    ports:
+      - "${DEADDROP_BIND:-127.0.0.1}:${DEADDROP_PORT:-8787}:8787"
 
     environment:
       - DEADDROP_ADDR=:8787
       - DEADDROP_DB=/data/deaddrop.db
 
-    networks:
-      - reverse-proxy
+    volumes:
+      - deaddrop-data:/data
 
-    labels:
-      # 本服务是纯密文中转，不提供业务鉴权层
-      - auth=false
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/healthz"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
 
-networks:
-  reverse-proxy:
-    external: true
+volumes:
+  deaddrop-data:

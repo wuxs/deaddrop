@@ -1,0 +1,42 @@
+# 反向代理部署示例：容器只接反向代理网络，不直接暴露端口。
+#
+# 使用前请按自己的环境修改：
+#   - networks：替换成你的反向代理网络名；没有现成网络时可先执行
+#     `docker network create reverse-proxy`
+#   - image/build：默认本地构建为 deaddrop:local；也可改成已发布的具体
+#     tag/digest（不要用 latest）
+#   - 公网部署务必给反代配置 HTTPS
+#
+# 说明：
+#   - 服务自身以「客户端派生空间 ID」隔离数据，且只存密文，不需要额外鉴权层
+#   - 只有反向代理需要访问它，因此不配置 ports
+services:
+  deaddrop:
+    build: .
+    image: deaddrop:local
+    container_name: deaddrop
+    hostname: deaddrop
+    restart: unless-stopped
+
+    volumes:
+      - deaddrop-data:/data
+      # 需要直接管理宿主数据目录时改用 bind mount，并先准备属主：
+      #   - ./data:/data
+      #   mkdir -p data && sudo chown 10001:10001 data
+
+    environment:
+      - DEADDROP_ADDR=:8787
+      - DEADDROP_DB=/data/deaddrop.db
+
+    expose:
+      - "8787"
+
+    networks:
+      - reverse-proxy
+
+networks:
+  reverse-proxy:
+    external: true
+
+volumes:
+  deaddrop-data:
