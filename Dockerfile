@@ -9,7 +9,7 @@
 # "go.mod requires go >= 1.25.0 (running go 1.24.x; GOTOOLCHAIN=local)"。
 # 注意默认的 GOTOOLCHAIN=local 不允许容器里自动下载工具链，所以这里
 # 必须写对版本，不能指望它自己升级。
-FROM golang:1.25-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.25-alpine AS build
 
 WORKDIR /src
 
@@ -24,8 +24,8 @@ COPY . .
 # 关掉才能出静态二进制、才能用 alpine 运行。
 # -trimpath 去掉构建机的绝对路径（不泄露构建环境，也让构建可复现）。
 # -ldflags="-s -w" 去掉符号表与调试信息，镜像更小。
-ARG TARGETOS=linux
-ARG TARGETARCH=amd64
+ARG TARGETOS
+ARG TARGETARCH
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     go build -trimpath -ldflags="-s -w" -o /out/deaddrop .
 
