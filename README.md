@@ -75,7 +75,7 @@ go test ./...
 
 ## 作为 Cookie Swapper Plus 的同步后端
 
-[Cookie Swapper Plus](https://github.com/wuxs/cookieswapper-plus) 默认使用本服务作为可选的端到端加密云同步后端。
+[Cookie Swapper Plus](https://github.com/wuxs/cookieswapper-plus) 支持使用本服务作为可选的端到端加密云同步后端。
 任何遵循相同 `GET/PUT/DELETE /api/blob/{spaceId}` 约定的客户端也可以接入；本服务不关心载荷格式。
 
 ## 许可
