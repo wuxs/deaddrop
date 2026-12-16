@@ -1,0 +1,22 @@
+# 运行时数据库含**用户密文**，绝不能进镜像层
+*.db
+*.db-wal
+*.db-shm
+
+# 版本控制与工具产物
+.git
+.gitignore
+.code-review-graph/
+.worktrees/
+
+# 编译产物（镜像里是重新编译的，不需要旧的）
+deaddrop
+*.exe
+
+# 文档与 compose 文件不参与构建
+README.md
+docker-compose.yml
+Dockerfile
+
+.DS_Store
+*.log

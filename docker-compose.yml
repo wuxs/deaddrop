@@ -1,0 +1,38 @@
+# 部署示例：容器只接反向代理网络，不直接暴露端口。
+#
+# 使用前请按自己的环境修改：
+#   - image：替换成你构建并推送的镜像地址（不要用 latest）
+#   - networks：替换成你的反向代理网络名
+#   - 公网部署务必给反代配置 HTTPS
+#
+# 说明：
+#   - 服务自身以「客户端派生空间 ID」隔离数据，且只存密文，不需要额外鉴权层
+#   - 只有反向代理需要访问它，因此不配置 ports
+services:
+  deaddrop:
+    # 版本用具体 tag，不用 latest —— 可追溯、可回滚
+    image: your-registry.example.com/deaddrop:1.0.0
+    container_name: deaddrop
+    hostname: deaddrop
+    restart: unless-stopped
+
+    volumes:
+      # SQLite 文件必须落在卷里，否则容器重建数据就没了。
+      # 宿主目录属主需为 10001（镜像里的 app 用户），否则写不进去：
+      #   mkdir -p data && chown 10001:10001 data
+      - ./data:/data
+
+    environment:
+      - DEADDROP_ADDR=:8787
+      - DEADDROP_DB=/data/deaddrop.db
+
+    networks:
+      - reverse-proxy
+
+    labels:
+      # 本服务是纯密文中转，不提供业务鉴权层
+      - auth=false
+
+networks:
+  reverse-proxy:
+    external: true
